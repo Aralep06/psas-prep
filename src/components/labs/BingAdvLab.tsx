@@ -81,10 +81,22 @@ const NARRATIVE = [
   { text: 'The moral of the story is that intelligence can overcome strength.', cat: 'Coda / Re-orientation', why: 'Pesan moral (opsional).' },
 ]
 
+const CONDITIONALS = [
+  { text: 'If you put oil in water, it floats.', cat: 'Type 0', why: 'Fakta umum: If + simple present, simple present.' },
+  { text: 'If the bus comes late again, I will complain to the driver.', cat: 'Type 1', why: 'Mungkin terjadi: If + simple present, will + V1.' },
+  { text: 'Should you need a ride, give me a call.', cat: 'Type 1', why: 'Inversi type 1 (Should + S + V1).' },
+  { text: 'If I were the class leader, I would organise a study group.', cat: 'Type 2', why: 'Tidak nyata sekarang: If + were, would + V1.' },
+  { text: 'Were she here, she could help us with the essay.', cat: 'Type 2', why: 'Inversi type 2 (Were + S).' },
+  { text: 'If they had left earlier, they would have arrived on time.', cat: 'Type 3', why: 'Tidak nyata di masa lampau: If + had + V3, would have + V3.' },
+  { text: 'Had I known the answer, I would have raised my hand.', cat: 'Type 3', why: 'Inversi type 3 (Had + S + V3).' },
+  { text: 'If I had saved my money last year, I would be able to buy a laptop now.', cat: 'Mixed', why: 'Syarat lampau (had saved … last year) → hasil sekarang (would be … now).' },
+]
+
 export function BingAdvLab() {
   return (
     <div className="space-y-4">
       <PassiveTransformer />
+      <ClassifyGame title="Conditional Sentence Identifier: kalimat berikut termasuk type…" intro="Perhatikan tense di if-clause dan main clause. Kalimat inversi (Should/Were/Had di awal) juga termasuk conditional." categories={['Type 0', 'Type 1', 'Type 2', 'Type 3', 'Mixed']} items={CONDITIONALS} />
       <ClassifyGame title="Clause Identifier: klausa dalam [kurung siku] termasuk…" categories={['Adjective clause', 'Noun clause', 'Adverb clause']} items={CLAUSES} />
       <ClassifyGame title="Text Structure Analyzer · Analytical Exposition" categories={['Thesis', 'Argument', 'Reiteration']} items={EXPOSITION} />
       <ClassifyGame title="Text Structure Analyzer · Discussion Text" categories={['Issue', 'Arguments for', 'Arguments against', 'Conclusion / Recommendation']} items={DISCUSSION} />
