@@ -1,11 +1,11 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
-import type { ProgressState, Question, QuizAttempt, Subject, SubjectProgress } from '../types'
+import type { ExamEval, ProgressState, Question, QuizAttempt, Subject, SubjectProgress } from '../types'
 import { useLocalStorage } from './useLocalStorage'
 
 const STORAGE_KEY = 'psas-prep-progress-v1'
 
 const emptySubject = (): SubjectProgress => ({ checklist: {}, attempts: [], knownCards: {}, lab: {} })
-const emptyState = (): ProgressState => ({ version: 1, subjects: {}, customQuestions: {} })
+const emptyState = (): ProgressState => ({ version: 1, subjects: {}, customQuestions: {}, exams: {} })
 
 interface Ctx {
   state: ProgressState
@@ -15,6 +15,7 @@ interface Ctx {
   addAttempt: (subjectId: string, attempt: QuizAttempt) => void
   setKnown: (subjectId: string, idx: number, value: boolean) => void
   setLab: (subjectId: string, key: string, value: unknown) => void
+  setExam: (subjectId: string, patch: ExamEval) => void
   importState: (data: unknown) => string
   resetAll: () => void
 }
@@ -44,6 +45,11 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       addAttempt: (sid, a) => update(sid, (s) => ({ ...s, attempts: [...s.attempts, a].slice(-30) })),
       setKnown: (sid, idx, v) => update(sid, (s) => ({ ...s, knownCards: { ...s.knownCards, [idx]: v } })),
       setLab: (sid, key, v) => update(sid, (s) => ({ ...s, lab: { ...s.lab, [key]: v } })),
+      setExam: (sid, patch) =>
+        setState((prev) => ({
+          ...prev,
+          exams: { ...prev.exams, [sid]: { ...prev.exams?.[sid], ...patch, updatedAt: new Date().toISOString() } },
+        })),
       importState: (data) => {
         if (!data || typeof data !== 'object') throw new Error('Format JSON tidak dikenali.')
         const d = data as Partial<ProgressState> & { progress?: Partial<ProgressState> }
@@ -51,7 +57,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const subjects = src.subjects && typeof src.subjects === 'object' ? src.subjects : {}
         const custom = src.customQuestions && typeof src.customQuestions === 'object' ? src.customQuestions : {}
         const nQ = Object.values(custom).reduce((n, arr) => n + (Array.isArray(arr) ? arr.length : 0), 0)
-        setState({ version: 1, subjects, customQuestions: custom })
+        const exams = src.exams && typeof src.exams === 'object' ? src.exams : {}
+        setState({ version: 1, subjects, customQuestions: custom, exams })
         return `Progres ${Object.keys(subjects).length} mapel dan ${nQ} soal tambahan berhasil diimpor.`
       },
       resetAll: () => setState(emptyState()),

@@ -108,8 +108,18 @@ export interface SubjectProgress {
   lab: Record<string, unknown>
 }
 
+export interface ExamEval {
+  /** Rating ujian 1–10 */
+  rating?: number
+  /** Catatan evaluasi setelah ujian */
+  note?: string
+  updatedAt?: string
+}
+
 export interface ProgressState {
   version: 1
   subjects: Record<string, SubjectProgress>
   customQuestions: Record<string, Question[]>
+  /** Evaluasi ujian per id mapel */
+  exams?: Record<string, ExamEval>
 }

@@ -2,6 +2,7 @@ import { ChevronRight, GraduationCap, Target, Trophy } from 'lucide-react'
 import { subjectStats, useProgress } from '../hooks/useProgress'
 import { SUBJECTS } from '../data'
 import type { Category } from '../types'
+import { ExamSchedule } from './ExamSchedule'
 import { COLORS, ICONS, ProgressBar, Ring } from './ui'
 
 export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
@@ -58,6 +59,7 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
           <div><p className="text-2xl font-bold">{tried.length}<span className="text-base text-slate-400">/10</span></p><p className="text-xs text-slate-500">mapel sudah dicoba tryout{weakest && <> · fokus berikutnya: <b>{weakest.s.short}</b></>}</p></div>
         </div>
       </div>
+      <ExamSchedule onOpen={onOpen} />
       {group('wajib', 'A. Mata Pelajaran Wajib')}
       {group('pilihan', 'B. Mata Pelajaran Pilihan Unggulan')}
       <p className="flex items-center justify-center gap-2 pb-4 text-center text-xs text-slate-500"><GraduationCap className="h-4 w-4" /> Semua progres tersimpan otomatis di browser ini. Gunakan Export untuk cadangan atau pindah perangkat.</p>
