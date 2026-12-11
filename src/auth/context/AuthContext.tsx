@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { AuthContextValue, AuthResult, AuthState, User } from '../types'
 import * as auth from '../services/authService'
+import { syncRegistry } from '../services/accountStore'
 import { clearToken, getToken, isTokenExpired, saveToken, secondsUntilExpiry, userFromToken } from '../utils/jwt'
 
 export const GUEST_KEY = 'psas_guest_session'
@@ -42,6 +43,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setState(stateFor(res.user, res.token))
   }, [])
+
+  // Samakan daftar akun dengan cloud (akun yang didaftarkan di sini terunggah, akun dari perangkat lain terunduh).
+  useEffect(() => { void syncRegistry() }, [])
 
   // Pulihkan sesi saat halaman dimuat ulang.
   useEffect(() => {

@@ -1,6 +1,6 @@
 import type { AuthResult, User } from '../types'
 import { clearToken, createMockJWT, decodeJWT, getToken, userFromToken } from '../utils/jwt'
-import { findAccount, hashPassword, normEmail, randomId, saveAccount } from './accountStore'
+import { canSyncAccounts, findAccount, hashPassword, normEmail, randomId, saveAccount } from './accountStore'
 
 import { API_URL } from '../config'
 
@@ -68,8 +68,12 @@ export async function loginWithEmail(email: string, password: string): Promise<A
   if (!isMockMode()) return postAuth('/auth/login', { email: normEmail(email), password })
 
   await mockDelay()
-  const acc = await findAccount(email)
-  if (!acc || !acc.salt) throw new AuthError('Akun dengan email ini belum terdaftar. Pilih tab "Daftar Akun".')
+  const { account: acc, cloudChecked } = await findAccount(email)
+  if (!acc || !acc.salt) {
+    if (!canSyncAccounts()) throw new AuthError('Akun ini tidak ditemukan di browser ini. Tanpa server, akun hanya tersimpan di browser tempat kamu mendaftar. Buka lewat link artifact Claude agar akun bisa dipakai di browser lain, atau daftar ulang di sini.')
+    if (!cloudChecked) throw new AuthError('Belum bisa memeriksa akun di cloud (koneksi lambat atau belum login Claude). Tunggu sebentar lalu coba lagi.')
+    throw new AuthError('Akun dengan email ini belum terdaftar. Kalau kamu mendaftar di browser lain, buka aplikasinya sekali lagi di browser itu agar akun terkirim ke cloud, lalu coba lagi di sini. Atau pilih tab "Daftar Akun".')
+  }
   if ((await hashPassword(password, acc.salt)) !== acc.passwordHash) throw new AuthError('Password salah. Coba lagi.')
   const user: User = { id: acc.id, name: acc.name, email: acc.email, provider: 'jwt' }
   return { user, token: createMockJWT(user) }
@@ -81,7 +85,7 @@ export async function registerWithEmail(name: string, email: string, password: s
   if (!isMockMode()) return postAuth('/auth/register', { name: name.trim(), email: normEmail(email), password })
 
   await mockDelay()
-  if (await findAccount(email)) throw new AuthError('Email ini sudah terdaftar. Silakan masuk lewat tab "Masuk".')
+  if ((await findAccount(email)).account) throw new AuthError('Email ini sudah terdaftar. Silakan masuk lewat tab "Masuk".')
   const salt = randomId(16)
   const user: User = { id: `u_${randomId(8)}`, name: name.trim(), email: normEmail(email), provider: 'jwt' }
   await saveAccount({ ...user, provider: 'jwt', salt, passwordHash: await hashPassword(password, salt), createdAt: new Date().toISOString() })

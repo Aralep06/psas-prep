@@ -32,50 +32,63 @@ async function cloudDoc() {
   return c ? c.db.doc(`data/users/${c.uid}/registry`) : null
 }
 
-/** Mengambil daftar akun dari cloud (bila ada) dan menggabungkannya ke lokal. */
-async function pullCloud(): Promise<Record<string, StoredAccount>> {
-  const local = readLocal()
-  try {
-    const doc = await withTimeout(cloudDoc(), 4000)
-    if (!doc) return local
-    const snap = await withTimeout(doc.get(), 5000)
-    const remote = (snap?.exists ? (snap.data()?.accounts as Record<string, StoredAccount>) : null) ?? {}
-    const merged = { ...remote, ...local }
-    writeLocal(merged)
-    return merged
-  } catch {
-    return local
-  }
-}
-
-async function pushCloud(all: Record<string, StoredAccount>) {
-  try {
-    const doc = await withTimeout(cloudDoc(), 4000)
-    await doc?.set({ accounts: all, updatedAt: Date.now() })
-  } catch { /* tetap tersimpan lokal */ }
-}
-
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))])
+}
+
+let inflight: Promise<boolean> | null = null
+
+/**
+ * Menyamakan daftar akun lokal dengan cloud (bila aplikasi dibuka sebagai artifact):
+ * akun dari cloud diunduh, akun lokal yang belum ada di cloud diunggah.
+ * Mengembalikan true bila cloud berhasil dihubungi.
+ */
+export function syncRegistry(waitMs = 25000): Promise<boolean> {
+  inflight ??= (async () => {
+    try {
+      const doc = await withTimeout(cloudDoc(), waitMs)
+      if (!doc) return false
+      const snap = await withTimeout(doc.get(), waitMs)
+      if (!snap) return false
+      const remote = (snap.exists ? (snap.data()?.accounts as Record<string, StoredAccount>) : null) ?? {}
+      const local = readLocal()
+      const merged = { ...remote, ...local }
+      writeLocal(merged)
+      const missing = Object.keys(merged).some((k) => JSON.stringify(remote[k]) !== JSON.stringify(merged[k]))
+      if (missing) await doc.set({ accounts: merged, updatedAt: Date.now() })
+      return true
+    } catch {
+      return false
+    } finally {
+      inflight = null
+    }
+  })()
+  return inflight
 }
 
 export const normEmail = (e: string) => e.trim().toLowerCase()
 
 const keyOf = (email: string, provider: StoredAccount['provider']) => `${provider}:${normEmail(email)}`
 
-export async function findAccount(email: string, provider: StoredAccount['provider'] = 'jwt'): Promise<StoredAccount | null> {
+/** Mencari akun; bila tidak ada di browser ini, cek ke cloud dulu. */
+export async function findAccount(email: string, provider: StoredAccount['provider'] = 'jwt'): Promise<{ account: StoredAccount | null; cloudChecked: boolean }> {
   const key = keyOf(email, provider)
   const local = readLocal()
-  if (local[key]) return local[key]
-  return (await pullCloud())[key] ?? null
+  if (local[key]) return { account: local[key], cloudChecked: false }
+  const ok = await syncRegistry()
+  return { account: readLocal()[key] ?? null, cloudChecked: ok }
 }
 
 export async function saveAccount(acc: StoredAccount) {
-  const all = await pullCloud()
+  const all = readLocal()
   all[keyOf(acc.email, acc.provider)] = acc
   writeLocal(all)
-  await pushCloud(all)
+  // Unggah ke cloud di latar belakang; bila gagal, dicoba lagi saat aplikasi dibuka berikutnya.
+  void syncRegistry()
 }
+
+/** True bila aplikasi berjalan di artifact Claude (akun bisa tersinkron). */
+export const canSyncAccounts = () => !!(window as unknown as { claude?: unknown }).claude
 
 /* ---------- hash password ---------- */
 export function randomId(bytes = 8): string {
