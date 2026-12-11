@@ -1,0 +1,125 @@
+/**
+ * Sinkronisasi progres antar-perangkat lewat penyimpanan artifact Claude (`db`).
+ *
+ * Data tiap pengguna disimpan privat di `data/users/<id>/`:
+ *   - `s-<idMapel>` : progres satu mapel (+ soal tambahan mapel itu)
+ *   - `meta`        : rating & evaluasi ujian
+ * Setiap dokumen membawa `updatedAt` (ms). Versi yang lebih baru menang.
+ * Di luar artifact (npm run dev / file HTML offline) `window.claude` tidak ada,
+ * jadi aplikasi tetap memakai localStorage saja.
+ */
+import type { ExamEval, ProgressState, Question, QuizAttempt, SubjectProgress } from '../types'
+
+/* ---------- tipe minimal untuk runtime artifact ---------- */
+export interface DocSnap { id: string; exists: boolean; data(): Record<string, unknown> | undefined; metadata: { fromCache: boolean; hasPendingWrites: boolean } }
+export interface QuerySnap { docs: DocSnap[]; metadata: { fromCache: boolean; hasPendingWrites: boolean } }
+export interface DocRef { set(d: Record<string, unknown>): Promise<void> }
+export interface CollRef { doc(id: string): DocRef; onSnapshot(next: (s: QuerySnap) => void, err?: (e: { code: string; message: string }) => void): () => void }
+export interface DB { collection(path: string): CollRef }
+interface UserCap { id(): Promise<string | null> }
+interface ClaudeRuntime { use(name: string): Promise<unknown> }
+
+export type SyncStatus = 'local' | 'connecting' | 'synced' | 'saving' | 'offline'
+
+/** Menghubungkan ke db artifact; null bila bukan di artifact / belum login. */
+export async function connectCloud(): Promise<{ coll: CollRef } | null> {
+  const claude = (window as unknown as { claude?: ClaudeRuntime }).claude
+  if (!claude?.use) return null
+  try {
+    const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [DB | null, UserCap | null]
+    if (!db || !user) return null
+    const uid = await user.id()
+    if (!uid) return null
+    return { coll: db.collection(`data/users/${uid}`) }
+  } catch {
+    return null
+  }
+}
+
+export const hasRuntime = () => !!(window as unknown as { claude?: ClaudeRuntime }).claude?.use
+
+/* ---------- pemetaan state <-> dokumen ---------- */
+export const META = 'meta'
+export const subjectKey = (sid: string) => `s-${sid}`
+
+const emptySubject = (): SubjectProgress => ({ checklist: {}, attempts: [], knownCards: {}, lab: {} })
+const clean = <T,>(v: T): T => JSON.parse(JSON.stringify(v ?? null)) as T
+
+/** Semua kunci dokumen yang dimiliki state ini. */
+export function keysOf(s: ProgressState): string[] {
+  const ids = new Set([...Object.keys(s.subjects), ...Object.keys(s.customQuestions)])
+  return [META, ...[...ids].map(subjectKey)]
+}
+
+export function docFor(s: ProgressState, key: string, updatedAt: number): Record<string, unknown> {
+  if (key === META) return { exams: clean(s.exams ?? {}), updatedAt }
+  const sid = key.slice(2)
+  return { ...clean({ ...emptySubject(), ...s.subjects[sid] }), custom: clean(s.customQuestions[sid] ?? []), updatedAt }
+}
+
+/** Menerapkan isi dokumen ke state (tanpa mutasi). */
+export function applyDoc(s: ProgressState, key: string, d: Record<string, unknown>): ProgressState {
+  if (key === META) return { ...s, exams: (d.exams as Record<string, ExamEval>) ?? {} }
+  const sid = key.slice(2)
+  const p: SubjectProgress = {
+    checklist: (d.checklist as Record<string, boolean>) ?? {},
+    attempts: (d.attempts as QuizAttempt[]) ?? [],
+    knownCards: (d.knownCards as Record<string, boolean>) ?? {},
+    lab: (d.lab as Record<string, unknown>) ?? {},
+  }
+  const custom = (d.custom as Question[]) ?? []
+  const customQuestions = { ...s.customQuestions }
+  if (custom.length) customQuestions[sid] = custom
+  else delete customQuestions[sid]
+  return { ...s, subjects: { ...s.subjects, [sid]: p }, customQuestions }
+}
+
+/** Apakah bagian state untuk kunci ini berisi data. */
+export function hasData(s: ProgressState, key: string): boolean {
+  if (key === META) return Object.keys(s.exams ?? {}).length > 0
+  const sid = key.slice(2)
+  const p = s.subjects[sid]
+  const truthy = (o?: Record<string, unknown>) => !!o && Object.values(o).some(Boolean)
+  return !!p && (truthy(p.checklist) || p.attempts.length > 0 || truthy(p.knownCards) || Object.keys(p.lab ?? {}).length > 0) || (s.customQuestions[sid]?.length ?? 0) > 0
+}
+
+/**
+ * Gabungan untuk data lama (sebelum sinkron) yang bertemu data cloud:
+ * checklist/kartu hafal digabung, riwayat tryout disatukan, evaluasi dipilih yang terbaru.
+ */
+export function mergeLegacy(local: ProgressState, remote: Record<string, unknown>, key: string): ProgressState {
+  const fromRemote = applyDoc(local, key, remote)
+  if (key === META) {
+    const a = local.exams ?? {}
+    const b = fromRemote.exams ?? {}
+    const exams: Record<string, ExamEval> = { ...a }
+    for (const [k, v] of Object.entries(b)) if (!a[k] || (v.updatedAt ?? '') >= (a[k].updatedAt ?? '')) exams[k] = v
+    return { ...local, exams }
+  }
+  const sid = key.slice(2)
+  const l = { ...emptySubject(), ...local.subjects[sid] }
+  const r = fromRemote.subjects[sid]
+  const seen = new Set<string>()
+  const attempts = [...r.attempts, ...l.attempts]
+    .filter((a) => { const k = `${a.date}|${a.score}|${a.mode}`; if (seen.has(k)) return false; seen.add(k); return true })
+    .sort((x, y) => (x.date < y.date ? -1 : 1))
+    .slice(-30)
+  const orMerge = (x: Record<string, boolean>, y: Record<string, boolean>) => {
+    const o = { ...y }
+    for (const [k, v] of Object.entries(x)) if (v) o[k] = true
+    return o
+  }
+  const merged: SubjectProgress = {
+    checklist: orMerge(l.checklist, r.checklist),
+    attempts,
+    knownCards: orMerge(l.knownCards as Record<string, boolean>, r.knownCards as Record<string, boolean>),
+    lab: { ...l.lab, ...r.lab },
+  }
+  const lc = local.customQuestions[sid] ?? []
+  const rc = fromRemote.customQuestions[sid] ?? []
+  const ids = new Set(rc.map((q) => q.id))
+  const custom = [...rc, ...lc.filter((q) => !ids.has(q.id))]
+  const customQuestions = { ...local.customQuestions }
+  if (custom.length) customQuestions[sid] = custom
+  return { ...local, subjects: { ...local.subjects, [sid]: merged }, customQuestions }
+}

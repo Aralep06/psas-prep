@@ -3,8 +3,15 @@ import { useRef, useState } from 'react'
 import { useProgress } from '../hooks/useProgress'
 import { SUBJECTS } from '../data'
 
-function download(name: string, data: unknown) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+async function download(name: string, data: unknown) {
+  const text = JSON.stringify(data, null, 2)
+  const claude = (window as unknown as { claude?: { use(n: string): Promise<unknown> } }).claude
+  if (claude?.use) {
+    // Di dalam artifact Claude, unduhan harus lewat kapabilitas `downloads`.
+    const dl = (await claude.use('downloads').catch(() => null)) as { save(o: { filename: string; data: string }): Promise<unknown> } | null
+    if (dl) { await dl.save({ filename: name, data: text }); return }
+  }
+  const blob = new Blob([text], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -14,7 +21,7 @@ function download(name: string, data: unknown) {
 }
 
 export function DataTools({ onClose }: { onClose: () => void }) {
-  const { state, importState, resetAll } = useProgress()
+  const { state, sync, importState, resetAll } = useProgress()
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -47,10 +54,15 @@ export function DataTools({ onClose }: { onClose: () => void }) {
           <button className="btn-ghost !p-2" onClick={onClose}><X className="h-4 w-4" /></button>
         </div>
         <div className="space-y-3 text-sm">
-          <button className="btn-primary w-full" onClick={() => download(`psas-progres-${stamp}.json`, state)}>
+          <p className={`rounded-xl p-3 text-xs ${sync === 'local' ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200'}`}>
+            {sync === 'local'
+              ? 'Versi ini menyimpan progres di perangkat ini saja. Buka lewat link artifact Claude agar progres tersinkron otomatis antar-perangkat.'
+              : 'Progres otomatis tersinkron ke akun Claude kamu: buka link yang sama di HP/laptop lain (login akun yang sama) dan progresnya ikut. Export/Import di bawah hanya untuk cadangan.'}
+          </p>
+          <button className="btn-primary w-full" onClick={() => download(`psas-progres-${stamp}.json`, state).catch(() => setMsg({ ok: false, text: 'Unduhan dibatalkan/diblokir. Pakai tombol Salin di bawah.' }))}>
             <Download className="h-4 w-4" /> Export progres (checklist, skor, flashcard, soal tambahan)
           </button>
-          <button className="btn-ghost w-full" onClick={() => download(`psas-bank-soal-${stamp}.json`, {
+          <button className="btn-ghost w-full" onClick={() => void download(`psas-bank-soal-${stamp}.json`, {
             note: 'Bank soal semua mapel. Untuk menambah soal sendiri, salin format soal ke "customQuestions" lalu Import.',
             customQuestions: Object.fromEntries(SUBJECTS.map((s) => [s.id, []])),
             banks: Object.fromEntries(SUBJECTS.map((s) => [s.id, s.questions])),
@@ -62,7 +74,7 @@ export function DataTools({ onClose }: { onClose: () => void }) {
           <button className="btn-ghost w-full" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4" /> Import file JSON</button>
           <textarea className="input h-24 font-mono text-xs" placeholder="…atau tempel teks JSON di sini" value={paste} onChange={(e) => setPaste(e.target.value)} />
           <button className="btn-ghost w-full" disabled={!paste.trim()} onClick={() => { try { setMsg({ ok: true, text: importState(JSON.parse(paste)) }) } catch (e) { setMsg({ ok: false, text: `Gagal impor: ${(e as Error).message}` }) } }}><Upload className="h-4 w-4" /> Import dari teks</button>
-          <p className="text-xs text-slate-500">Import akan menggantikan progres saat ini. Soal di <code>customQuestions</code> (per id mapel: {SUBJECTS.map((s) => s.id).join(', ')}) akan ditambahkan ke Bank Soal.</p>
+          <p className="text-xs text-slate-500">Import akan menggantikan progres saat ini (juga di perangkat lain yang tersinkron). Soal di <code>customQuestions</code> (per id mapel: {SUBJECTS.map((s) => s.id).join(', ')}) akan ditambahkan ke Bank Soal.</p>
           {msg && <p className={`rounded-xl p-3 ${msg.ok ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200' : 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-200'}`}>{msg.text}</p>}
           <hr className="border-slate-200 dark:border-slate-800" />
           {!confirmReset ? (

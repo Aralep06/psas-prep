@@ -15,7 +15,7 @@ npm run typecheck
 - `src/data/subjects/` — 10 file data mapel (ringkasan, flashcard, bank soal, checklist kisi-kisi). Edit di sini untuk memperbarui materi.
 - `src/data/helpers.ts` — helper penulisan soal: `mc` (pilihan ganda), `cs` (analisis kasus), `tf` (benar/salah), `mt` (menjodohkan).
 - `src/components/labs/` — lab interaktif per mapel + komponen umum (MatchingGame, CaseSimulator, ClassifyGame).
-- `src/hooks/useProgress.tsx` — progres tersimpan otomatis di localStorage (`psas-prep-progress-v1`).
+- `src/hooks/useProgress.tsx` — progres tersimpan otomatis di localStorage (`psas-prep-progress-v1`). Saat dibuka sebagai artifact Claude, progres juga tersinkron ke akun Claude lewat `src/hooks/cloudSync.ts` (db privat per pengguna `data/users/<id>/`), jadi bisa dipakai di banyak perangkat.
 - Kesiapan mapel = 70% checklist kisi-kisi + 30% skor tryout terbaik.
 
 ## Menambah soal tanpa mengubah kode

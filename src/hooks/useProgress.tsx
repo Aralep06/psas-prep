@@ -1,14 +1,20 @@
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ExamEval, ProgressState, Question, QuizAttempt, Subject, SubjectProgress } from '../types'
 import { useLocalStorage } from './useLocalStorage'
+import {
+  META, applyDoc, connectCloud, docFor, hasData, hasRuntime, keysOf, mergeLegacy, subjectKey,
+  type CollRef, type SyncStatus,
+} from './cloudSync'
 
 const STORAGE_KEY = 'psas-prep-progress-v1'
+const STAMPS_KEY = 'psas-prep-stamps-v1'
 
 const emptySubject = (): SubjectProgress => ({ checklist: {}, attempts: [], knownCards: {}, lab: {} })
 const emptyState = (): ProgressState => ({ version: 1, subjects: {}, customQuestions: {}, exams: {} })
 
 interface Ctx {
   state: ProgressState
+  sync: SyncStatus
   get: (id: string) => SubjectProgress
   toggleCheck: (subjectId: string, itemId: string) => void
   setAllChecks: (subjectId: string, ids: string[], value: boolean) => void
@@ -22,21 +28,130 @@ interface Ctx {
 
 const ProgressContext = createContext<Ctx | null>(null)
 
+const readStamps = (): Record<string, number> => {
+  try { return JSON.parse(localStorage.getItem(STAMPS_KEY) ?? '{}') as Record<string, number> } catch { return {} }
+}
+
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useLocalStorage<ProgressState>(STORAGE_KEY, emptyState)
+  const [sync, setSync] = useState<SyncStatus>(() => (hasRuntime() ? 'connecting' : 'local'))
 
+  // Waktu perubahan terakhir per dokumen (lokal) dan versi yang sudah ada di cloud.
+  const stamps = useRef<Record<string, number>>(readStamps())
+  const pushed = useRef<Record<string, number> | null>(null)
+  const stateRef = useRef(state)
+  const coll = useRef<CollRef | null>(null)
+  const flushing = useRef(false)
+  const timer = useRef<number | undefined>(undefined)
+
+  useEffect(() => { stateRef.current = state }, [state])
+
+  const saveStamps = () => { try { localStorage.setItem(STAMPS_KEY, JSON.stringify(stamps.current)) } catch { /* */ } }
+  const touch = useCallback((keys: string[]) => {
+    const now = Date.now()
+    for (const k of keys) stamps.current[k] = Math.max(now, (stamps.current[k] ?? 0) + 1)
+    saveStamps()
+  }, [])
+
+  /* ---------- kirim perubahan ke cloud ---------- */
+  const flush = useCallback(async function run(): Promise<void> {
+    const c = coll.current
+    const done = pushed.current
+    if (!c || !done || flushing.current) return
+    flushing.current = true
+    try {
+      for (;;) {
+        const key = Object.keys(stamps.current).find((k) => stamps.current[k] > (done[k] ?? 0))
+        if (!key) break
+        setSync('saving')
+        const at = stamps.current[key]
+        await c.doc(key).set(docFor(stateRef.current, key, at))
+        done[key] = at
+      }
+      setSync('synced')
+    } catch {
+      setSync('offline')
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => void run(), 15000)
+    } finally {
+      flushing.current = false
+    }
+  }, [])
+
+  const schedule = useCallback(() => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => void flush(), 700)
+  }, [flush])
+
+  useEffect(() => { if (pushed.current) schedule() }, [state, schedule])
+
+  /* ---------- terima data dari cloud ---------- */
+  useEffect(() => {
+    if (!hasRuntime()) return
+    let unsub: (() => void) | undefined
+    let alive = true
+    const slow = window.setTimeout(() => { if (alive && !pushed.current) setSync('offline') }, 10000)
+
+    void connectCloud().then((c) => {
+      if (!alive) return
+      if (!c) { window.clearTimeout(slow); setSync('local'); return }
+      coll.current = c.coll
+      unsub = c.coll.onSnapshot(
+        (snap) => {
+          const first = !pushed.current && !snap.metadata.fromCache
+          let next = stateRef.current
+          const remoteAt: Record<string, number> = {}
+          for (const d of snap.docs) {
+            const body = d.data()
+            if (!d.exists || !body) continue
+            const at = Number(body.updatedAt) || 0
+            remoteAt[d.id] = at
+            if (d.metadata.hasPendingWrites) continue
+            const local = stamps.current[d.id] ?? 0
+            if (first && local === 0 && hasData(next, d.id)) {
+              // Data lama di perangkat ini: gabungkan dengan cloud, lalu unggah hasilnya.
+              next = mergeLegacy(next, body, d.id)
+              stamps.current[d.id] = Date.now()
+            } else if (at > local) {
+              next = applyDoc(next, d.id, body)
+              stamps.current[d.id] = at
+            }
+          }
+          if (first) {
+            window.clearTimeout(slow)
+            // Data lokal yang belum pernah ada di cloud ikut diunggah (migrasi pertama).
+            for (const k of keysOf(next)) if (!(k in remoteAt) && !stamps.current[k] && hasData(next, k)) stamps.current[k] = Date.now()
+            pushed.current = { ...remoteAt }
+            setSync('synced')
+          } else if (pushed.current) {
+            for (const [k, at] of Object.entries(remoteAt)) if (at > (pushed.current[k] ?? 0)) pushed.current[k] = at
+          }
+          saveStamps()
+          if (next !== stateRef.current) { stateRef.current = next; setState(next) }
+          if (pushed.current) schedule()
+        },
+        () => { window.clearTimeout(slow); setSync('offline') },
+      )
+    })
+    return () => { alive = false; window.clearTimeout(slow); unsub?.() }
+  }, [schedule, setState])
+
+  /* ---------- aksi ---------- */
   const update = useCallback(
-    (id: string, fn: (s: SubjectProgress) => SubjectProgress) =>
+    (id: string, fn: (s: SubjectProgress) => SubjectProgress) => {
+      touch([subjectKey(id)])
       setState((prev) => ({
         ...prev,
         subjects: { ...prev.subjects, [id]: fn({ ...emptySubject(), ...prev.subjects[id] }) },
-      })),
-    [setState],
+      }))
+    },
+    [setState, touch],
   )
 
   const value = useMemo<Ctx>(
     () => ({
       state,
+      sync,
       get: (id) => ({ ...emptySubject(), ...state.subjects[id] }),
       toggleCheck: (sid, item) =>
         update(sid, (s) => ({ ...s, checklist: { ...s.checklist, [item]: !s.checklist[item] } })),
@@ -45,11 +160,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       addAttempt: (sid, a) => update(sid, (s) => ({ ...s, attempts: [...s.attempts, a].slice(-30) })),
       setKnown: (sid, idx, v) => update(sid, (s) => ({ ...s, knownCards: { ...s.knownCards, [idx]: v } })),
       setLab: (sid, key, v) => update(sid, (s) => ({ ...s, lab: { ...s.lab, [key]: v } })),
-      setExam: (sid, patch) =>
+      setExam: (sid, patch) => {
+        touch([META])
         setState((prev) => ({
           ...prev,
           exams: { ...prev.exams, [sid]: { ...prev.exams?.[sid], ...patch, updatedAt: new Date().toISOString() } },
-        })),
+        }))
+      },
       importState: (data) => {
         if (!data || typeof data !== 'object') throw new Error('Format JSON tidak dikenali.')
         const d = data as Partial<ProgressState> & { progress?: Partial<ProgressState> }
@@ -58,12 +175,17 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         const custom = src.customQuestions && typeof src.customQuestions === 'object' ? src.customQuestions : {}
         const nQ = Object.values(custom).reduce((n, arr) => n + (Array.isArray(arr) ? arr.length : 0), 0)
         const exams = src.exams && typeof src.exams === 'object' ? src.exams : {}
-        setState({ version: 1, subjects, customQuestions: custom, exams })
+        const next: ProgressState = { version: 1, subjects, customQuestions: custom, exams }
+        touch([...new Set([...keysOf(state), ...keysOf(next)])])
+        setState(next)
         return `Progres ${Object.keys(subjects).length} mapel dan ${nQ} soal tambahan berhasil diimpor.`
       },
-      resetAll: () => setState(emptyState()),
+      resetAll: () => {
+        touch(keysOf(state))
+        setState(emptyState())
+      },
     }),
-    [state, update, setState],
+    [state, sync, update, setState, touch],
   )
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>
