@@ -10,8 +10,8 @@ import { UserMenu, useAuth } from './auth'
 
 const SYNC = {
   local: { icon: HardDrive, label: 'Tersimpan di perangkat ini', short: 'Lokal', cls: 'text-slate-500' },
-  connecting: { icon: Loader2, label: 'Menghubungkan ke akun Claude…', short: 'Menyambung', cls: 'text-slate-500' },
-  synced: { icon: Cloud, label: 'Tersinkron ke akun Claude kamu (semua perangkat)', short: 'Tersinkron', cls: 'text-emerald-600 dark:text-emerald-400' },
+  connecting: { icon: Loader2, label: 'Menghubungkan ke server…', short: 'Menyambung', cls: 'text-slate-500' },
+  synced: { icon: Cloud, label: 'Tersinkron ke akunmu (bisa dibuka di perangkat lain)', short: 'Tersinkron', cls: 'text-emerald-600 dark:text-emerald-400' },
   saving: { icon: Loader2, label: 'Menyimpan ke cloud…', short: 'Menyimpan', cls: 'text-indigo-600 dark:text-indigo-400' },
   offline: { icon: CloudOff, label: 'Belum tersambung ke cloud. Progres tetap tersimpan di perangkat ini dan dikirim saat tersambung.', short: 'Offline', cls: 'text-amber-600 dark:text-amber-400' },
 } as const

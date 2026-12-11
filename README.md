@@ -27,5 +27,17 @@ npm run typecheck
 Salin `.env.example` ke `.env`:
 - `VITE_API_URL` — URL backend. Endpoint: `POST /auth/login {email,password}`, `POST /auth/register {name,email,password}`, `POST /auth/logout`. Respons login: `{ "token": "<JWT berisi sub, email, name, exp>" }`. **Kosong = mode simulasi**: akun disimpan di browser (password di-hash SHA-256 + salt) dan JWT dibuat lokal, berlaku 24 jam. Mode simulasi hanya untuk menguji alur, bukan keamanan sungguhan.
 
+## Backend (Vercel Functions, folder `api/`)
+Dipakai oleh situs di Vercel (`VITE_API_URL=/api`). Link artifact Claude tidak bisa memanggil server luar, jadi tetap memakai mode simulasi.
+- `POST /api/auth/register` `{name,email,password}` → `{token,user}`
+- `POST /api/auth/login` `{email,password}` → `{token,user}`
+- `POST /api/auth/logout` (Bearer) → token dicabut di server
+- `GET /api/auth/me` (Bearer) → data akun
+- `GET /api/progress` / `PUT /api/progress {key,doc}` (Bearer) → progres per akun, versi terbaru menang
+
+Password di-hash dengan scrypt + salt, JWT HS256 ditandatangani server (berlaku 7 hari). Tabel dibuat otomatis.
+Environment di Vercel: `JWT_SECRET` (acak, ≥32 karakter), `DATABASE_URL` (dari integrasi Neon), `VITE_API_URL=/api`.
+Coba lokal tanpa Vercel/Neon: `npm run api:local` lalu buka http://localhost:8770 (database di memori).
+
 ## Menambah soal tanpa mengubah kode
 Menu **Export / Import** → "Export bank soal + templat". Isi `customQuestions.<idMapel>` dengan objek soal berformat sama, lalu Import.

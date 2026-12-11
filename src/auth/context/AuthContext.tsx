@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   // Samakan daftar akun dengan cloud (akun yang didaftarkan di sini terunggah, akun dari perangkat lain terunduh).
-  useEffect(() => { void syncRegistry() }, [])
+  useEffect(() => { if (auth.isMockMode()) void syncRegistry() }, [])
 
   // Pulihkan sesi saat halaman dimuat ulang.
   useEffect(() => {
@@ -62,7 +62,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- restore sekali saat mount
     setState(restored)
-  }, [])
+    // Dengan backend: pastikan sesi masih diterima server (mis. belum logout di perangkat lain).
+    if (restored.token && !auth.isMockMode()) {
+      auth.authFetch('/auth/me').then((r) => { if (r.status === 401) void signOut() }).catch(() => { /* offline: biarkan */ })
+    }
+  }, [signOut])
 
   // Sign-out otomatis begitu token kedaluwarsa (timer + cek saat tab aktif lagi).
   useEffect(() => {

@@ -56,8 +56,8 @@ export function DataTools({ onClose }: { onClose: () => void }) {
         <div className="space-y-3 text-sm">
           <p className={`rounded-xl p-3 text-xs ${sync === 'local' ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200'}`}>
             {sync === 'local'
-              ? 'Versi ini menyimpan progres di perangkat ini saja. Buka lewat link artifact Claude agar progres tersinkron otomatis antar-perangkat.'
-              : 'Progres otomatis tersinkron ke akun Claude kamu: buka link yang sama di HP/laptop lain (login akun yang sama) dan progresnya ikut. Export/Import di bawah hanya untuk cadangan.'}
+              ? 'Progres saat ini hanya tersimpan di perangkat ini (Mode Tamu atau versi offline). Masuk dengan akun agar progres tersinkron antar-perangkat.'
+              : 'Progres otomatis tersinkron ke akunmu: buka aplikasi di HP/laptop lain, masuk dengan akun yang sama, dan progresnya ikut. Export/Import di bawah hanya untuk cadangan.'}
           </p>
           <button className="btn-primary w-full" onClick={() => download(`psas-progres-${stamp}.json`, state).catch(() => setMsg({ ok: false, text: 'Unduhan dibatalkan/diblokir. Pakai tombol Salin di bawah.' }))}>
             <Download className="h-4 w-4" /> Export progres (checklist, skor, flashcard, soal tambahan)

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ExamEval, ProgressState, Question, QuizAttempt, Subject, SubjectProgress } from '../types'
 import { useLocalStorage } from './useLocalStorage'
 import {
-  META, applyDoc, connectCloud, docFor, hasData, hasRuntime, keysOf, mergeLegacy, subjectKey,
+  META, applyDoc, canSync, connectCloud, docFor, hasData, keysOf, mergeLegacy, subjectKey,
   type CollRef, type SyncStatus,
 } from './cloudSync'
 
@@ -56,7 +56,7 @@ export function ProgressProvider({ children, storageKey, cloudAccountId }: Provi
   useState(() => migrateLegacy(storageKey))
   const STAMPS_KEY = `${storageKey}__sync`
   const [state, setState] = useLocalStorage<ProgressState>(storageKey, emptyState)
-  const [sync, setSync] = useState<SyncStatus>(() => (cloudAccountId && hasRuntime() ? 'connecting' : 'local'))
+  const [sync, setSync] = useState<SyncStatus>(() => (cloudAccountId && canSync() ? 'connecting' : 'local'))
 
   // Waktu perubahan terakhir per dokumen (lokal) dan versi yang sudah ada di cloud.
   const stamps = useRef<Record<string, number>>(readStamps(STAMPS_KEY))
@@ -109,7 +109,7 @@ export function ProgressProvider({ children, storageKey, cloudAccountId }: Provi
 
   /* ---------- terima data dari cloud ---------- */
   useEffect(() => {
-    if (!cloudAccountId || !hasRuntime()) return
+    if (!cloudAccountId || !canSync()) return
     let unsub: (() => void) | undefined
     let alive = true
     const slow = window.setTimeout(() => { if (alive && !pushed.current) setSync('offline') }, 10000)
