@@ -1,11 +1,8 @@
-import { GoogleLogin } from '@react-oauth/google'
 import { AlertCircle, ArrowRight, BookOpenCheck, CalendarDays, Eye, EyeOff, GraduationCap, Loader2, Lock, Mail, Moon, Sun, Target, User as UserIcon, UserRound } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useTheme } from '../../hooks/useTheme'
 import { useAuth } from '../hooks/useAuth'
 import { AuthError, isMockMode, validateEmail, validateName, validatePassword } from '../services/authService'
-import { GoogleIcon } from './GoogleIcon'
-import { GOOGLE_CLIENT_ID } from '../config'
 
 
 type Mode = 'login' | 'register'
@@ -14,7 +11,7 @@ type Errors = Partial<Record<'name' | 'email' | 'password' | 'confirm' | 'form',
 const message = (e: unknown) => (e instanceof AuthError ? e.message : 'Terjadi kesalahan. Coba lagi sebentar lagi.')
 
 export function LoginPage({ onClose }: { onClose?: () => void }) {
-  const { signIn, signUp, signInWithGoogle, enterGuestMode } = useAuth()
+  const { signIn, signUp, enterGuestMode } = useAuth()
   const { theme, toggle } = useTheme()
   const [mode, setMode] = useState<Mode>('login')
   const [name, setName] = useState('')
@@ -23,7 +20,7 @@ export function LoginPage({ onClose }: { onClose?: () => void }) {
   const [confirm, setConfirm] = useState('')
   const [show, setShow] = useState(false)
   const [errors, setErrors] = useState<Errors>({})
-  const [busy, setBusy] = useState<null | 'form' | 'google'>(null)
+  const [busy, setBusy] = useState(false)
 
   const switchMode = (m: Mode) => { setMode(m); setErrors({}) }
 
@@ -38,20 +35,15 @@ export function LoginPage({ onClose }: { onClose?: () => void }) {
     if (mode === 'register' && !errs.password && confirm !== password) errs.confirm = 'Konfirmasi password tidak sama.'
     setErrors(errs)
     if (Object.keys(errs).length) return
-    setBusy('form')
+    setBusy(true)
     try {
       if (mode === 'login') await signIn(email, password)
       else await signUp(name, email, password)
     } catch (err) {
       setErrors({ form: message(err) })
     } finally {
-      setBusy(null)
+      setBusy(false)
     }
-  }
-
-  const google = async (credential?: string) => {
-    setBusy('google'); setErrors({})
-    try { await signInWithGoogle(credential) } catch (err) { setErrors({ form: message(err) }) } finally { setBusy(null) }
   }
 
   return (
@@ -125,33 +117,17 @@ export function LoginPage({ onClose }: { onClose?: () => void }) {
                 <p role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-300"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{errors.form}</p>
               )}
 
-              <button type="submit" className="btn-primary w-full !py-2.5" disabled={!!busy}>
-                {busy === 'form' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+              <button type="submit" className="btn-primary w-full !py-2.5" disabled={busy}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                 {mode === 'login' ? 'Sign In' : 'Daftar & Masuk'}
               </button>
             </form>
 
             <div className="my-5 flex items-center gap-3 text-xs text-slate-400"><span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />atau<span className="h-px flex-1 bg-slate-200 dark:bg-slate-800" /></div>
 
-            {GOOGLE_CLIENT_ID ? (
-              <div className="flex justify-center">
-                <GoogleLogin
-                  onSuccess={(r) => void google(r.credential)}
-                  onError={() => setErrors({ form: 'Login Google gagal atau dibatalkan.' })}
-                  theme={theme === 'dark' ? 'filled_black' : 'outline'}
-                  shape="pill" text="signin_with" width="320"
-                />
-              </div>
-            ) : (
-              <button className="btn-ghost w-full !py-2.5" onClick={() => void google()} disabled={!!busy}>
-                {busy === 'google' ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
-                Sign in with Google <span className="chip bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">demo</span>
-              </button>
-            )}
-
             <button
-              className="btn mt-4 w-full border-2 border-dashed border-emerald-400 bg-emerald-50 !py-3 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
-              onClick={enterGuestMode} disabled={!!busy}>
+              className="btn w-full border-2 border-dashed border-emerald-400 bg-emerald-50 !py-3 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-500/50 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+              onClick={enterGuestMode} disabled={busy}>
               <UserRound className="h-4 w-4" /> Lanjutkan sebagai Tamu (Guest Mode)
             </button>
             <p className="mt-2 text-center text-xs text-slate-500">Tanpa akun. Progres tamu hanya tersimpan di browser ini.</p>

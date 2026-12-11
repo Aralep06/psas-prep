@@ -10,7 +10,7 @@ export interface StoredAccount {
   id: string
   name: string
   email: string
-  provider: 'jwt' | 'google'
+  provider: 'jwt'
   avatar?: string
   /** SHA-256(salt + password), hanya untuk akun email */
   passwordHash?: string

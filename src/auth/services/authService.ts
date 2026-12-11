@@ -36,7 +36,7 @@ async function postAuth(path: string, body: unknown): Promise<AuthResult> {
   if (!token || !decodeJWT(token)) throw new AuthError('Server tidak mengirim token JWT yang valid.')
   const fromToken = userFromToken(token)
   if (!fromToken) throw new AuthError('Token tidak berisi data pengguna (klaim sub).')
-  return { token, user: { ...fromToken, ...data.user, provider: data.user?.provider === 'google' || fromToken.provider === 'google' ? 'google' : 'jwt' } as User }
+  return { token, user: { ...fromToken, ...data.user, provider: 'jwt' } as User }
 }
 
 /* ---------- validasi ---------- */
@@ -85,36 +85,6 @@ export async function registerWithEmail(name: string, email: string, password: s
   const salt = randomId(16)
   const user: User = { id: `u_${randomId(8)}`, name: name.trim(), email: normEmail(email), provider: 'jwt' }
   await saveAccount({ ...user, provider: 'jwt', salt, passwordHash: await hashPassword(password, salt), createdAt: new Date().toISOString() })
-  return { user, token: createMockJWT(user) }
-}
-
-/** Kredensial demo saat VITE_GOOGLE_CLIENT_ID belum diisi. */
-export const DEMO_GOOGLE_CREDENTIAL = 'demo-google'
-
-/**
- * Login Google. `credential` adalah ID token dari Google Identity Services
- * (komponen GoogleLogin). Tanpa backend, isi ID token dibaca langsung
- * (tidak diverifikasi), lalu dibuat JWT simulasi.
- */
-export async function loginWithGoogle(credential: string): Promise<AuthResult> {
-  if (!credential) throw new AuthError('Login Google dibatalkan.')
-  if (!isMockMode() && credential !== DEMO_GOOGLE_CREDENTIAL) return postAuth('/auth/google', { credential })
-
-  await mockDelay()
-  let profile: { sub: string; email: string; name: string; picture?: string }
-  if (credential === DEMO_GOOGLE_CREDENTIAL) {
-    profile = { sub: 'demo-siswa', email: 'siswa.demo@gmail.com', name: 'Siswa Demo (Google)' }
-  } else {
-    const p = decodeJWT<{ sub?: string; email?: string; name?: string; picture?: string }>(credential)
-    if (!p?.sub || !p.email) throw new AuthError('Kredensial Google tidak valid.')
-    profile = { sub: p.sub, email: p.email, name: p.name ?? p.email, picture: p.picture }
-  }
-  const user: User = { id: `g_${profile.sub}`, name: profile.name, email: normEmail(profile.email), avatar: profile.picture, provider: 'google' }
-  // Akun Google dipisah dari akun email+password walau emailnya sama.
-  const existing = await findAccount(user.email, 'google')
-  if (!existing || existing.id !== user.id || existing.name !== user.name || existing.avatar !== user.avatar) {
-    await saveAccount({ ...user, provider: 'google', createdAt: existing?.createdAt ?? new Date().toISOString() })
-  }
   return { user, token: createMockJWT(user) }
 }
 

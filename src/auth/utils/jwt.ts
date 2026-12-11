@@ -72,7 +72,7 @@ export function createMockJWT(user: Pick<User, 'id' | 'email' | 'name' | 'avatar
     name: user.name,
     iat: now,
     exp: now + ttlSeconds,
-    provider: user.provider === 'google' ? 'google' : 'jwt',
+    provider: 'jwt',
     ...(user.avatar ? { picture: user.avatar } : {}),
   }
   const head = `${base64UrlEncode(JSON.stringify(header))}.${base64UrlEncode(JSON.stringify(payload))}`
@@ -105,6 +105,6 @@ export function userFromToken(token: string): User | null {
     email: String(p.email ?? ''),
     name: String(p.name ?? p.email ?? 'Siswa'),
     avatar: p.picture,
-    provider: p.provider === 'google' ? 'google' : 'jwt',
+    provider: 'jwt',
   }
 }

@@ -94,7 +94,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...state,
       signIn: async (email, password) => apply(await auth.loginWithEmail(email, password)),
       signUp: async (name, email, password) => apply(await auth.registerWithEmail(name, email, password)),
-      signInWithGoogle: async (credential) => apply(await auth.loginWithGoogle(credential ?? auth.DEMO_GOOGLE_CREDENTIAL)),
       enterGuestMode: () => apply(auth.loginAsGuest()),
       signOut,
     }),

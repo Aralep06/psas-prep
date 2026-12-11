@@ -1,4 +1,4 @@
-export type AuthProviderKind = 'jwt' | 'google' | 'guest'
+export type AuthProviderKind = 'jwt' | 'guest'
 
 export interface User {
   id: string
@@ -40,7 +40,6 @@ export interface AuthResult {
 export interface AuthContextValue extends AuthState {
   signIn: (email: string, password: string) => Promise<void>
   signUp: (name: string, email: string, password: string) => Promise<void>
-  signInWithGoogle: (credential?: string) => Promise<void>
   enterGuestMode: () => void
   signOut: () => Promise<void>
 }

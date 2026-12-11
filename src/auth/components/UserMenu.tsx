@@ -3,12 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import type { AuthProviderKind } from '../types'
 import { decodeJWT } from '../utils/jwt'
-import { GoogleIcon } from './GoogleIcon'
 import { LoginPage } from './LoginPage'
 
 const BADGE: Record<AuthProviderKind, { label: string; cls: string }> = {
   jwt: { label: 'JWT', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' },
-  google: { label: 'Google', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' },
   guest: { label: 'Mode Tamu', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' },
 }
 
@@ -67,7 +65,7 @@ export function UserMenu() {
                 <p className="truncate font-semibold">{user.name}</p>
                 {user.email && <p className="truncate text-xs text-slate-500">{user.email}</p>}
                 <span className={`chip mt-1 ${badge.cls}`}>
-                  {user.provider === 'google' ? <GoogleIcon className="h-3 w-3" /> : user.provider === 'jwt' ? <ShieldCheck className="h-3 w-3" /> : <UserRound className="h-3 w-3" />}
+                  {user.provider === 'jwt' ? <ShieldCheck className="h-3 w-3" /> : <UserRound className="h-3 w-3" />}
                   {badge.label}
                 </span>
               </div>

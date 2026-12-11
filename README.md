@@ -20,13 +20,12 @@ npm run typecheck
 
 ## Autentikasi (`src/auth/`)
 - `types.ts` (User, JWTPayload, AuthState), `config.ts` (env), `utils/jwt.ts` (simpan/baca/hapus `psas_access_token`, `decodeJWT`, `isTokenExpired`, `createMockJWT`).
-- `services/authService.ts` — `loginWithEmail`, `registerWithEmail`, `loginWithGoogle`, `loginAsGuest`, `logout`, dan `authFetch` (otomatis `Authorization: Bearer <token>`).
+- `services/authService.ts` — `loginWithEmail`, `registerWithEmail`, `loginAsGuest`, `logout`, dan `authFetch` (otomatis `Authorization: Bearer <token>`).
 - `context/AuthContext.tsx` + `hooks/useAuth.ts` — state global, pulihkan sesi saat refresh, sign-out otomatis saat token kedaluwarsa.
 - `components/` — `LoginPage`, `ProtectedRoute`, `UserMenu`, `GuestBanner`.
 
 Salin `.env.example` ke `.env`:
-- `VITE_API_URL` — URL backend. Endpoint: `POST /auth/login {email,password}`, `POST /auth/register {name,email,password}`, `POST /auth/google {credential}`, `POST /auth/logout`. Respons login: `{ "token": "<JWT berisi sub, email, name, exp>" }`. **Kosong = mode simulasi**: akun disimpan di browser (password di-hash SHA-256 + salt) dan JWT dibuat lokal, berlaku 24 jam. Mode simulasi hanya untuk menguji alur, bukan keamanan sungguhan.
-- `VITE_GOOGLE_CLIENT_ID` — OAuth Client ID (Web) dari Google Cloud Console; tambahkan origin aplikasi ke "Authorized JavaScript origins". Kosong = tombol Google demo.
+- `VITE_API_URL` — URL backend. Endpoint: `POST /auth/login {email,password}`, `POST /auth/register {name,email,password}`, `POST /auth/logout`. Respons login: `{ "token": "<JWT berisi sub, email, name, exp>" }`. **Kosong = mode simulasi**: akun disimpan di browser (password di-hash SHA-256 + salt) dan JWT dibuat lokal, berlaku 24 jam. Mode simulasi hanya untuk menguji alur, bukan keamanan sungguhan.
 
 ## Menambah soal tanpa mengubah kode
 Menu **Export / Import** → "Export bank soal + templat". Isi `customQuestions.<idMapel>` dengan objek soal berformat sama, lalu Import.

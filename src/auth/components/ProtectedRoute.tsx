@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { LoginPage } from './LoginPage'
 
-/** Menampilkan `children` hanya bila sudah login (JWT/Google) atau sedang Mode Tamu. */
+/** Menampilkan `children` hanya bila sudah login (JWT) atau sedang Mode Tamu. */
 export function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isLoading, isAuthenticated, isGuest } = useAuth()
   if (isLoading) {
