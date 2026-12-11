@@ -64,7 +64,7 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
       <ExamSchedule onOpen={onOpen} />
       {group('wajib', 'A. Mata Pelajaran Wajib')}
       {group('pilihan', 'B. Mata Pelajaran Pilihan Unggulan')}
-      <p className="flex items-center justify-center gap-2 pb-4 text-center text-xs text-slate-500"><GraduationCap className="h-4 w-4" /> Semua progres tersimpan otomatis di browser ini. Gunakan Export untuk cadangan atau pindah perangkat.</p>
+      <p className="flex items-center justify-center gap-2 pb-4 text-center text-xs text-slate-500"><GraduationCap className="h-4 w-4" /> Semua progres tersimpan otomatis. Masuk dengan akun yang sama di perangkat lain untuk melanjutkan.</p>
     </div>
   )
 }

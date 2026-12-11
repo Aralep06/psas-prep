@@ -33,7 +33,6 @@ interface Ctx {
   setKnown: (subjectId: string, idx: number, value: boolean) => void
   setLab: (subjectId: string, key: string, value: unknown) => void
   setExam: (subjectId: string, patch: ExamEval) => void
-  importState: (data: unknown) => string
   resetAll: () => void
 }
 
@@ -188,19 +187,6 @@ export function ProgressProvider({ children, storageKey, cloudAccountId }: Provi
           ...prev,
           exams: { ...prev.exams, [sid]: { ...prev.exams?.[sid], ...patch, updatedAt: new Date().toISOString() } },
         }))
-      },
-      importState: (data) => {
-        if (!data || typeof data !== 'object') throw new Error('Format JSON tidak dikenali.')
-        const d = data as Partial<ProgressState> & { progress?: Partial<ProgressState> }
-        const src = d.progress ?? d
-        const subjects = src.subjects && typeof src.subjects === 'object' ? src.subjects : {}
-        const custom = src.customQuestions && typeof src.customQuestions === 'object' ? src.customQuestions : {}
-        const nQ = Object.values(custom).reduce((n, arr) => n + (Array.isArray(arr) ? arr.length : 0), 0)
-        const exams = src.exams && typeof src.exams === 'object' ? src.exams : {}
-        const next: ProgressState = { version: 1, subjects, customQuestions: custom, exams }
-        touch([...new Set([...keysOf(state), ...keysOf(next)])])
-        setState(next)
-        return `Progres ${Object.keys(subjects).length} mapel dan ${nQ} soal tambahan berhasil diimpor.`
       },
       resetAll: () => {
         touch(keysOf(state))

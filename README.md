@@ -39,5 +39,3 @@ Password di-hash dengan scrypt + salt, JWT HS256 ditandatangani server (berlaku 
 Environment di Vercel: `JWT_SECRET` (acak, ≥32 karakter), `DATABASE_URL` (dari integrasi Neon), `VITE_API_URL=/api`.
 Coba lokal tanpa Vercel/Neon: `npm run api:local` lalu buka http://localhost:8770 (database di memori).
 
-## Menambah soal tanpa mengubah kode
-Menu **Export / Import** → "Export bank soal + templat". Isi `customQuestions.<idMapel>` dengan objek soal berformat sama, lalu Import.

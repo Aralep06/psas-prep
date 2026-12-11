@@ -1,4 +1,4 @@
-import { ChevronDown, LogIn, LogOut, Save, ShieldCheck, UserRound } from 'lucide-react'
+import { ChevronDown, LogIn, LogOut, Save, ShieldCheck, Trash2, UserRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import type { AuthProviderKind } from '../types'
@@ -20,10 +20,11 @@ export function Avatar({ name, src, size = 'h-8 w-8' }: { name: string; src?: st
   return <span className={`${size} flex items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white`}>{initials(name)}</span>
 }
 
-export function UserMenu() {
+export function UserMenu({ onResetProgress }: { onResetProgress?: () => void }) {
   const { user, token, isGuest, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const [login, setLogin] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export function UserMenu() {
         </button>
       )}
       <div className="relative" ref={ref}>
-        <button className="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} data-testid="user-menu">
+        <button className="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => { setOpen((o) => !o); setConfirmReset(false) }} aria-haspopup="menu" aria-expanded={open} data-testid="user-menu">
           {isGuest ? <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"><UserRound className="h-4 w-4" /></span> : <Avatar name={user.name} src={user.avatar} />}
           <span className="hidden text-left leading-tight lg:block">
             <span className="block max-w-[10rem] truncate text-sm font-medium">{user.name}</span>
@@ -76,6 +77,19 @@ export function UserMenu() {
                 <LogIn className="h-4 w-4" /> Login untuk Simpan Permanen
               </button>
             )}
+            {onResetProgress && (confirmReset ? (
+              <div className="mt-2 rounded-xl bg-rose-50 p-2 text-xs text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">
+                <p className="mb-2">Hapus semua checklist, skor tryout, flashcard, dan evaluasi ujian di akun ini? Tidak bisa dibatalkan.</p>
+                <div className="flex gap-2">
+                  <button className="btn flex-1 !py-1.5 bg-rose-600 text-white" onClick={() => { onResetProgress(); setConfirmReset(false); setOpen(false) }}>Ya, hapus</button>
+                  <button className="btn-ghost flex-1 !py-1.5" onClick={() => setConfirmReset(false)}>Batal</button>
+                </div>
+              </div>
+            ) : (
+              <button role="menuitem" className="btn mt-2 w-full text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800" onClick={() => setConfirmReset(true)}>
+                <Trash2 className="h-4 w-4" /> Hapus semua progres…
+              </button>
+            ))}
             <button role="menuitem" className="btn mt-2 w-full text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10" onClick={() => { setOpen(false); void signOut() }}>
               <LogOut className="h-4 w-4" /> {isGuest ? 'Keluar dari Mode Tamu' : 'Sign Out'}
             </button>
