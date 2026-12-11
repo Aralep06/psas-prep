@@ -55,20 +55,12 @@ export const bingadv: Subject = {
     ] },
     { title: '9. Conditional sentences (if-clause)', points: [
       'Terdiri dari if-clause (syarat) + main clause (hasil). Jika if-clause di depan, pakai koma: "If it rains, we will stay home." Jika di belakang, tanpa koma.',
+      'Ringkas: Type 0 = selalu benar · Type 1 = mungkin terjadi · Type 2 = tidak nyata sekarang · Type 3 = tidak nyata di masa lampau.',
       'Type 0 (fakta umum/ilmiah): If + simple present, simple present. "If you heat ice, it melts."',
       'Type 1 (mungkin terjadi di masa kini/depan): If + simple present, will/can/may/must + V1. "If you study hard, you will pass the exam."',
       'Type 2 (tidak nyata di masa kini, berlawanan dengan fakta sekarang): If + simple past (be → were untuk semua subjek), would/could/might + V1. "If I had a car, I would drive to school." → Fakta: I don’t have a car, so I don’t drive to school.',
       'Type 3 (tidak nyata di masa lampau, penyesalan): If + past perfect (had + V3), would/could/might + have + V3. "If she had left earlier, she would have caught the train." → Fakta: She didn’t leave earlier, so she didn’t catch the train.',
-      'Mixed type: syarat lampau → hasil sekarang: If + had + V3, would + V1 ("If I had studied medicine, I would be a doctor now." → Fakta: I didn’t study medicine, so I am not a doctor now). Syarat sekarang → hasil lampau: If + simple past, would have + V3 ("If he were careful, he wouldn’t have broken the vase.").',
-      'Inversi (if dihilangkan, auxiliary pindah ke depan): Type 1 → Should you need help, call me. Type 2 → Were I rich, I would travel the world. Type 3 → Had I known, I would have come.',
-      'Variasi kata penghubung: unless (= if … not), provided/providing that, as long as, otherwise, but for/without (= if it were not for / if it had not been for).',
-    ], note: 'Cara cepat mencari fakta: Type 2 → ubah ke simple present dan balik positif/negatif. Type 3 → ubah ke simple past dan balik positif/negatif. "were" → is/am/are + not; "had not" → did.' },
-    { title: '10. Pengandaian lain: wish, if only, as if', points: [
-      'Wish/if only + simple past (were) = harapan tak nyata sekarang: "I wish I were taller." → Fakta: I am not tall.',
-      'Wish/if only + past perfect = penyesalan masa lalu: "I wish I had studied harder." → Fakta: I didn’t study hard.',
-      'Wish + would = keinginan agar sesuatu/orang lain berubah: "I wish it would stop raining."',
-      'As if/as though + past/past perfect = seolah-olah (tidak sesuai fakta): "He talks as if he knew everything." → Fakta: he doesn’t know everything.',
-    ] },
+    ], note: 'Cara cepat mencari fakta: Type 2 → ubah ke simple present dan balik positif/negatif. Type 3 → ubah ke simple past dan balik positif/negatif. "were" → is/am/are + not; "had not" → did. Type 0 dan 1 tidak punya "fakta kebalikan" karena memang mungkin/benar terjadi.' },
   ],
   flashcards: fc([
     ['Narrative structure', 'Orientation – Complication – Resolution – (Coda)'],
@@ -91,12 +83,9 @@ export const bingadv: Subject = {
     ['Conditional Type 1', 'If + simple present, will/can + V1 (mungkin terjadi)'],
     ['Conditional Type 2', 'If + simple past (were), would/could + V1 (tidak nyata sekarang)'],
     ['Conditional Type 3', 'If + had + V3, would/could + have + V3 (tidak nyata masa lampau)'],
-    ['Mixed conditional (past → present)', 'If + had + V3, would + V1 (+ now)'],
-    ['Inversion Type 2', 'Were + S (+ to V1), would + V1 → "Were I you, I would apologise."'],
-    ['Inversion Type 3', 'Had + S + V3, would have + V3 → "Had she known, she would have helped."'],
+    ['Kata kerja di if-clause Type 1', 'Simple present (bukan will): "If it rains, …"'],
     ['Fakta Type 2 "If I were rich, I would buy it."', 'I am not rich, so I don’t buy it.'],
     ['Fakta Type 3 "If he had come, he would have met her."', 'He didn’t come, so he didn’t meet her.'],
-    ['I wish + past perfect', 'Penyesalan masa lalu: "I wish I had listened." → I didn’t listen.'],
   ]),
   questions: [
     mc('ea1', 'Narrative', 'The part of a narrative text that introduces the characters, time, and place is called…', [
@@ -250,13 +239,13 @@ export const bingadv: Subject = {
       ['If I had had enough money, I could have bought the new laptop.', 'Type 3 untuk fakta masa lampau.'],
       ['If I didn’t have enough money, I couldn’t buy the new laptop.', 'Polaritas tidak dibalik.'],
     ], 1),
-    mc('ea28', 'Conditional', '"___ I known about the traffic jam, I would have taken the train." The best answer is…', [
-      ['If', '"If I known" tidak gramatikal; butuh "had".'],
-      ['Had', 'Tepat. Inversi type 3: Had + S + V3 = If I had known.'],
-      ['Were', 'Inversi type 2, tidak cocok dengan "known" dan "would have taken".'],
-      ['Should', 'Inversi type 1.'],
+    mc('ea28', 'Conditional', '"If the students ___ the instructions carefully, they would have finished the experiment on time."', [
+      ['read', 'Main clause "would have finished" menuntut type 3.'],
+      ['had read', 'Tepat. Type 3: If + had + V3, would have + V3.'],
+      ['have read', 'Present perfect tidak dipakai di if-clause type 3.'],
+      ['would read', '"would" tidak dipakai di if-clause.'],
     ], 1),
-    tf('ea29', 'Conditional', '"If she had taken the medicine last night, she would feel better now." is an example of a mixed conditional.', true, 'Benar. Syarat di masa lampau (had taken … last night) dengan hasil di masa kini (would feel … now).'),
+    tf('ea29', 'Conditional', '"If I knew her phone number, I would call her." means that the speaker knows her phone number.', false, 'Salah. Type 2 menyatakan hal yang tidak nyata sekarang → fakta: I don’t know her phone number, so I don’t call her.'),
     mt('ea30', 'Conditional', 'Match each conditional sentence with its type!', [
       ['If you mix red and blue, you get purple.', 'Type 0'],
       ['If you finish early, you can go home.', 'Type 1'],
@@ -264,17 +253,17 @@ export const bingadv: Subject = {
       ['If we had booked earlier, we would have got cheaper tickets.', 'Type 3'],
     ]),
     mx('ea31', 'Conditional', undefined, 'Which sentences are grammatically correct? (Pilih semua yang benar)', [
-      ['Unless you hurry, you will be late.', true, 'Benar. Unless = if … not (type 1).'],
+      ['If you press this button, the machine starts.', true, 'Benar. Type 0: simple present di kedua klausa.'],
       ['If I will see him, I will tell him.', false, 'Salah. If-clause type 1 memakai simple present: "If I see him".'],
-      ['Were I the principal, I would extend the break time.', true, 'Benar. Inversi type 2.'],
-      ['If they had studied, they would pass the test yesterday.', false, 'Salah. Hasil lampau ("yesterday") harus "would have passed".'],
-      ['Should you have any questions, please contact the committee.', true, 'Benar. Inversi type 1 yang formal.'],
+      ['If she were here, she would help us.', true, 'Benar. Type 2 dengan "were".'],
+      ['If they had studied, they would pass the test yesterday.', false, 'Salah. Hasil lampau ("yesterday") harus "would have passed" (type 3).'],
+      ['We will go to the beach if the weather is nice.', true, 'Benar. Type 1; if-clause di belakang tanpa koma.'],
     ]),
-    mc('ea32', 'Wish', '"I wish I ___ to the teacher’s explanation yesterday." The correct answer is…', [
-      ['listen', 'Tidak sesuai pola wish.'],
-      ['listened', 'Wish + past untuk masa kini.'],
-      ['had listened', 'Tepat. Wish + past perfect untuk penyesalan masa lampau (yesterday).'],
-      ['would listen', 'Wish + would untuk keinginan perubahan di masa depan.'],
+    cs('ea32', 'Conditional', '"Andi didn’t bring his umbrella, so he got wet on the way home."', 'The conditional sentence that matches the fact above is…', [
+      ['If Andi brings his umbrella, he will not get wet.', 'Type 1 untuk kemungkinan, bukan kebalikan fakta lampau.'],
+      ['If Andi brought his umbrella, he would not get wet.', 'Type 2 untuk fakta sekarang.'],
+      ['If Andi had brought his umbrella, he would not have got wet.', 'Tepat. Fakta lampau → Type 3, positif/negatif dibalik.'],
+      ['If Andi had not brought his umbrella, he would have got wet.', 'Polaritas tidak dibalik.'],
     ], 2),
   ],
   checklist: ck('bingadv', [
@@ -286,7 +275,7 @@ export const bingadv: Subject = {
     'Adjective clause: relative pronouns & relative adverbs, defining vs non-defining',
     'Noun clause sebagai subject, object, dan complement',
     'Adverb clause: time, cause-effect, contrast, condition, purpose',
-    'Conditional sentences type 0, 1, 2, 3 dan mixed: rumus, makna, dan fakta di baliknya',
-    'Inversi conditional (Should/Were/Had) dan variasi unless, provided that, wish',
+    'Conditional sentences type 0, 1, 2, 3: rumus dan makna',
+    'Mengubah fakta menjadi conditional type 2/3 dan sebaliknya',
   ]),
 }
