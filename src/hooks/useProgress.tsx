@@ -6,8 +6,19 @@ import {
   type CollRef, type SyncStatus,
 } from './cloudSync'
 
-const STORAGE_KEY = 'psas-prep-progress-v1'
-const STAMPS_KEY = 'psas-prep-stamps-v1'
+/** Key lama (sebelum ada akun); dipindahkan sekali ke profil pertama yang dibuka. */
+const LEGACY_KEY = 'psas-prep-progress-v1'
+
+function migrateLegacy(storageKey: string) {
+  try {
+    const legacy = localStorage.getItem(LEGACY_KEY)
+    if (legacy == null) return
+    if (localStorage.getItem(storageKey) == null) localStorage.setItem(storageKey, legacy)
+    localStorage.setItem(`${LEGACY_KEY}-migrated`, legacy)
+    localStorage.removeItem(LEGACY_KEY)
+    localStorage.removeItem('psas-prep-stamps-v1')
+  } catch { /* */ }
+}
 
 const emptySubject = (): SubjectProgress => ({ checklist: {}, attempts: [], knownCards: {}, lab: {} })
 const emptyState = (): ProgressState => ({ version: 1, subjects: {}, customQuestions: {}, exams: {} })
@@ -28,16 +39,27 @@ interface Ctx {
 
 const ProgressContext = createContext<Ctx | null>(null)
 
-const readStamps = (): Record<string, number> => {
-  try { return JSON.parse(localStorage.getItem(STAMPS_KEY) ?? '{}') as Record<string, number> } catch { return {} }
+const readStamps = (key: string): Record<string, number> => {
+  try { return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, number> } catch { return {} }
 }
 
-export function ProgressProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useLocalStorage<ProgressState>(STORAGE_KEY, emptyState)
-  const [sync, setSync] = useState<SyncStatus>(() => (hasRuntime() ? 'connecting' : 'local'))
+interface ProviderProps {
+  children: ReactNode
+  /** Key localStorage progres, mis. `psas_progress_<id>` atau `psas_progress_guest` */
+  storageKey: string
+  /** Id akun untuk sinkron cloud; null = hanya lokal (Mode Tamu) */
+  cloudAccountId: string | null
+}
+
+/** Pasang ulang (prop `key`) setiap kali pengguna berganti. */
+export function ProgressProvider({ children, storageKey, cloudAccountId }: ProviderProps) {
+  useState(() => migrateLegacy(storageKey))
+  const STAMPS_KEY = `${storageKey}__sync`
+  const [state, setState] = useLocalStorage<ProgressState>(storageKey, emptyState)
+  const [sync, setSync] = useState<SyncStatus>(() => (cloudAccountId && hasRuntime() ? 'connecting' : 'local'))
 
   // Waktu perubahan terakhir per dokumen (lokal) dan versi yang sudah ada di cloud.
-  const stamps = useRef<Record<string, number>>(readStamps())
+  const stamps = useRef<Record<string, number>>(readStamps(STAMPS_KEY))
   const pushed = useRef<Record<string, number> | null>(null)
   const stateRef = useRef(state)
   const coll = useRef<CollRef | null>(null)
@@ -46,12 +68,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { stateRef.current = state }, [state])
 
-  const saveStamps = () => { try { localStorage.setItem(STAMPS_KEY, JSON.stringify(stamps.current)) } catch { /* */ } }
+  const saveStamps = useCallback(() => { try { localStorage.setItem(STAMPS_KEY, JSON.stringify(stamps.current)) } catch { /* */ } }, [STAMPS_KEY])
   const touch = useCallback((keys: string[]) => {
     const now = Date.now()
     for (const k of keys) stamps.current[k] = Math.max(now, (stamps.current[k] ?? 0) + 1)
     saveStamps()
-  }, [])
+  }, [saveStamps])
 
   /* ---------- kirim perubahan ke cloud ---------- */
   const flush = useCallback(async function run(): Promise<void> {
@@ -87,12 +109,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
 
   /* ---------- terima data dari cloud ---------- */
   useEffect(() => {
-    if (!hasRuntime()) return
+    if (!cloudAccountId || !hasRuntime()) return
     let unsub: (() => void) | undefined
     let alive = true
     const slow = window.setTimeout(() => { if (alive && !pushed.current) setSync('offline') }, 10000)
 
-    void connectCloud().then((c) => {
+    void connectCloud(cloudAccountId).then((c) => {
       if (!alive) return
       if (!c) { window.clearTimeout(slow); setSync('local'); return }
       coll.current = c.coll
@@ -134,7 +156,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       )
     })
     return () => { alive = false; window.clearTimeout(slow); unsub?.() }
-  }, [schedule, setState])
+  }, [schedule, setState, cloudAccountId, saveStamps])
 
   /* ---------- aksi ---------- */
   const update = useCallback(

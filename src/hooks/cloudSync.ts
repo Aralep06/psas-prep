@@ -13,24 +13,45 @@ import type { ExamEval, ProgressState, Question, QuizAttempt, SubjectProgress } 
 /* ---------- tipe minimal untuk runtime artifact ---------- */
 export interface DocSnap { id: string; exists: boolean; data(): Record<string, unknown> | undefined; metadata: { fromCache: boolean; hasPendingWrites: boolean } }
 export interface QuerySnap { docs: DocSnap[]; metadata: { fromCache: boolean; hasPendingWrites: boolean } }
-export interface DocRef { set(d: Record<string, unknown>): Promise<void> }
+export interface DocRef { set(d: Record<string, unknown>): Promise<void>; get(): Promise<DocSnap> }
 export interface CollRef { doc(id: string): DocRef; onSnapshot(next: (s: QuerySnap) => void, err?: (e: { code: string; message: string }) => void): () => void }
-export interface DB { collection(path: string): CollRef }
+export interface DB { collection(path: string): CollRef; doc(path: string): DocRef }
 interface UserCap { id(): Promise<string | null> }
 interface ClaudeRuntime { use(name: string): Promise<unknown> }
 
 export type SyncStatus = 'local' | 'connecting' | 'synced' | 'saving' | 'offline'
 
-/** Menghubungkan ke db artifact; null bila bukan di artifact / belum login. */
-export async function connectCloud(): Promise<{ coll: CollRef } | null> {
+let dbPromise: Promise<{ db: DB; uid: string } | null> | null = null
+
+/** db artifact + id akun Claude penonton; null bila bukan di artifact / belum login Claude. */
+export function claudeDB(): Promise<{ db: DB; uid: string } | null> {
   const claude = (window as unknown as { claude?: ClaudeRuntime }).claude
-  if (!claude?.use) return null
+  if (!claude?.use) return Promise.resolve(null)
+  dbPromise ??= (async () => {
+    try {
+      const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [DB | null, UserCap | null]
+      if (!db || !user) return null
+      const uid = await user.id()
+      return uid ? { db, uid } : null
+    } catch {
+      return null
+    }
+  })()
+  return dbPromise
+}
+
+/** Id aman untuk segmen path db. */
+export const safeSegment = (id: string) => id.replace(/[^A-Za-z0-9_\-.~:@+]/g, '_').slice(0, 120) || 'x'
+
+/**
+ * Koleksi progres untuk satu akun aplikasi, privat di bawah akun Claude:
+ * `data/users/<uidClaude>/acct-<idAkun>/progress`.
+ */
+export async function connectCloud(accountId: string): Promise<{ coll: CollRef } | null> {
+  const c = await claudeDB()
+  if (!c) return null
   try {
-    const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [DB | null, UserCap | null]
-    if (!db || !user) return null
-    const uid = await user.id()
-    if (!uid) return null
-    return { coll: db.collection(`data/users/${uid}`) }
+    return { coll: c.db.collection(`data/users/${c.uid}/acct-${safeSegment(accountId)}/progress`) }
   } catch {
     return null
   }

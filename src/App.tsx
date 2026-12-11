@@ -6,6 +6,7 @@ import { SubjectPage } from './components/SubjectPage'
 import { getSubject } from './data'
 import { useTheme } from './hooks/useTheme'
 import { useProgress } from './hooks/useProgress'
+import { UserMenu, useAuth } from './auth'
 
 const SYNC = {
   local: { icon: HardDrive, label: 'Tersimpan di perangkat ini', short: 'Lokal', cls: 'text-slate-500' },
@@ -23,6 +24,7 @@ const readHash = () => {
 export default function App() {
   const { theme, toggle } = useTheme()
   const { sync } = useProgress()
+  const { isGuest } = useAuth()
   const st = SYNC[sync]
   const SyncIcon = st.icon
   const [subjectId, setSubjectId] = useState<string | null>(readHash)
@@ -51,12 +53,13 @@ export default function App() {
             <span className="text-left leading-tight"><b className="block">PSAS Prep</b><span className="text-xs text-slate-500">Kelas 12 SMA/MA</span></span>
           </button>
           <div className="flex-1" />
-          <span className={`flex items-center gap-1.5 text-xs font-medium ${st.cls}`} title={st.label} data-sync={sync}>
+          {!isGuest && <span className={`flex items-center gap-1.5 text-xs font-medium ${st.cls}`} title={st.label} data-sync={sync}>
             <SyncIcon className={`h-4 w-4 ${sync === 'connecting' || sync === 'saving' ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{st.short}</span>
-          </span>
-          <button className="btn-ghost !px-3" onClick={() => setTools(true)} title="Export / Import"><Database className="h-4 w-4" /><span className="hidden sm:inline">Export / Import</span></button>
+          </span>}
+          <button className="btn-ghost !px-3" onClick={() => setTools(true)} title="Export / Import"><Database className="h-4 w-4" /><span className="hidden xl:inline">Export / Import</span></button>
           <button className="btn-ghost !px-3" onClick={toggle} title="Ganti tema">{theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
+          <UserMenu />
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-6">

@@ -3,6 +3,7 @@ import { subjectStats, useProgress } from '../hooks/useProgress'
 import { SUBJECTS } from '../data'
 import type { Category } from '../types'
 import { ExamSchedule } from './ExamSchedule'
+import { GuestBanner } from '../auth'
 import { COLORS, ICONS, ProgressBar, Ring } from './ui'
 
 export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
@@ -45,6 +46,7 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <div className="space-y-6">
+      <GuestBanner />
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="card flex items-center gap-4 bg-gradient-to-br from-indigo-600 to-violet-600 p-5 text-white sm:col-span-1">
           <Ring value={avg} size={72} stroke={7} className="stroke-white"><span className="text-white">{avg}%</span></Ring>

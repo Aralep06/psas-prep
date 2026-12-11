@@ -15,8 +15,18 @@ npm run typecheck
 - `src/data/subjects/` — 10 file data mapel (ringkasan, flashcard, bank soal, checklist kisi-kisi). Edit di sini untuk memperbarui materi.
 - `src/data/helpers.ts` — helper penulisan soal: `mc` (pilihan ganda), `cs` (analisis kasus), `tf` (benar/salah), `mt` (menjodohkan).
 - `src/components/labs/` — lab interaktif per mapel + komponen umum (MatchingGame, CaseSimulator, ClassifyGame).
-- `src/hooks/useProgress.tsx` — progres tersimpan otomatis di localStorage (`psas-prep-progress-v1`). Saat dibuka sebagai artifact Claude, progres juga tersinkron ke akun Claude lewat `src/hooks/cloudSync.ts` (db privat per pengguna `data/users/<id>/`), jadi bisa dipakai di banyak perangkat.
+- `src/hooks/useProgress.tsx` — progres tersimpan otomatis di localStorage per pengguna (`psas_progress_<idUser>`, tamu: `psas_progress_guest`). Data lama `psas-prep-progress-v1` dipindahkan sekali ke profil pertama yang dibuka. Saat dibuka sebagai artifact Claude, progres akun (bukan tamu) juga tersinkron lewat `src/hooks/cloudSync.ts`.
 - Kesiapan mapel = 70% checklist kisi-kisi + 30% skor tryout terbaik.
+
+## Autentikasi (`src/auth/`)
+- `types.ts` (User, JWTPayload, AuthState), `config.ts` (env), `utils/jwt.ts` (simpan/baca/hapus `psas_access_token`, `decodeJWT`, `isTokenExpired`, `createMockJWT`).
+- `services/authService.ts` — `loginWithEmail`, `registerWithEmail`, `loginWithGoogle`, `loginAsGuest`, `logout`, dan `authFetch` (otomatis `Authorization: Bearer <token>`).
+- `context/AuthContext.tsx` + `hooks/useAuth.ts` — state global, pulihkan sesi saat refresh, sign-out otomatis saat token kedaluwarsa.
+- `components/` — `LoginPage`, `ProtectedRoute`, `UserMenu`, `GuestBanner`.
+
+Salin `.env.example` ke `.env`:
+- `VITE_API_URL` — URL backend. Endpoint: `POST /auth/login {email,password}`, `POST /auth/register {name,email,password}`, `POST /auth/google {credential}`, `POST /auth/logout`. Respons login: `{ "token": "<JWT berisi sub, email, name, exp>" }`. **Kosong = mode simulasi**: akun disimpan di browser (password di-hash SHA-256 + salt) dan JWT dibuat lokal, berlaku 24 jam. Mode simulasi hanya untuk menguji alur, bukan keamanan sungguhan.
+- `VITE_GOOGLE_CLIENT_ID` — OAuth Client ID (Web) dari Google Cloud Console; tambahkan origin aplikasi ke "Authorized JavaScript origins". Kosong = tombol Google demo.
 
 ## Menambah soal tanpa mengubah kode
 Menu **Export / Import** → "Export bank soal + templat". Isi `customQuestions.<idMapel>` dengan objek soal berformat sama, lalu Import.
