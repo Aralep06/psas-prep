@@ -170,8 +170,9 @@ export function QuestionView({ q, answer, onAnswer, reveal, matchOrder }: Props)
 }
 
 function Stimulus({ text }: { text: string }) {
+  const code = /[{};]\s*\n/.test(text)
   return (
-    <div className="rounded-xl border-l-4 border-amber-400 bg-amber-50 p-3 text-sm leading-relaxed whitespace-pre-line dark:bg-amber-500/10">
+    <div className={`rounded-xl border-l-4 border-amber-400 bg-amber-50 p-3 text-sm leading-relaxed dark:bg-amber-500/10 ${code ? 'whitespace-pre-wrap font-mono text-[13px]' : 'whitespace-pre-line'}`}>
       <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">Stimulus</span>
       {text}
     </div>
